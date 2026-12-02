@@ -1,0 +1,8 @@
+node_modules
+dist
+build
+coverage
+package-lock.json
+# PRD and design spec are hand-formatted reference documents
+Boardly_PRD.md
+docs/DESIGN.md

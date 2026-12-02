@@ -1,0 +1,20 @@
+{
+  "name": "@boardly/shared",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Constants, roles, socket event names and (later) Zod schemas shared by client and server",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.3"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  }
+}

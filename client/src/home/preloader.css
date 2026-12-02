@@ -1,0 +1,171 @@
+/* The opening screen (see Preloader.jsx): blue page, four shapes that hop, a big percentage, five coloured
+   shutters that rise and leave. Not scoped under .hm: it also shows while the home page code downloads. */
+.pre {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  background: #205cfa;
+  color: #fff;
+  overflow: hidden;
+}
+.pre--cover .pre__shapes,
+.pre--cover .pre__count,
+.pre--cover .pre__caption,
+.pre--reveal .pre__shapes,
+.pre--reveal .pre__count,
+.pre--reveal .pre__caption {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.pre--reveal {
+  background: transparent;
+}
+.pre__shapes {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 60px;
+  transform: translate(-50%, -50%);
+}
+.pre__shapes i {
+  display: block;
+  width: 44px;
+  height: 44px;
+  animation: pre-hop 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+.pre__shapes i:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.pre__shapes i:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.pre__shapes i:nth-child(4) {
+  animation-delay: 0.36s;
+}
+.pre__dot {
+  border-radius: 50%;
+  background: #fff;
+}
+.pre__half {
+  height: 22px !important;
+  border-radius: 44px 44px 0 0;
+  background: #f8e852;
+}
+.pre__tri {
+  width: 0 !important;
+  height: 0 !important;
+  border-left: 24px solid transparent;
+  border-right: 24px solid transparent;
+  border-bottom: 42px solid #f25aa8;
+}
+.pre__sq {
+  border-radius: 6px;
+  background: #fc6a4b;
+}
+@keyframes pre-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(-26px) scale(0.92, 1.08);
+  }
+  55% {
+    transform: translateY(0) scale(1.12, 0.88);
+  }
+  70% {
+    transform: translateY(-4px) scale(1, 1);
+  }
+}
+.pre__count {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: Anton, Impact, sans-serif;
+  font-size: 120px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pre__count sup {
+  margin-top: 0.1em;
+  font-size: 0.4em;
+  color: #f8e852;
+  vertical-align: baseline;
+  line-height: 1;
+}
+.pre__caption {
+  position: absolute;
+  left: 50%;
+  bottom: 60px;
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.pre__centre {
+  display: contents;
+}
+/* five shutters rise over the screen, then carry on up and away */
+.pre__steps {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+.pre__steps span {
+  flex: 1;
+  transform: translateY(100%);
+}
+.pre--cover .pre__steps span {
+  animation: pre-in 0.6s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  animation-delay: calc(var(--i) * 0.07s);
+}
+.pre--reveal .pre__steps span {
+  transform: translateY(0);
+  animation: pre-out 0.65s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  animation-delay: calc(var(--i) * 0.07s);
+}
+@keyframes pre-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes pre-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-101%);
+  }
+}
+@media (max-width: 760px) {
+  .pre__count {
+    font-size: 84px;
+  }
+  .pre__caption {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pre,
+  .pre * {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,823 @@
+/*
+ * The whiteboard screen (/board/...), in the same family as the home page and the other pages:
+ * Anton capitals for the board name, Manrope for everything else, round pill buttons, big rounded
+ * cards, and Boardly's blue / yellow / ink colours.
+ *
+ * Two looks, switched by the "Dark mode" button (body[data-canvas]):
+ *   dark  - a deep navy page, the canvas in ink blue (#101A5C, painted in engine/theme.js)
+ *   light - a cream page, a white canvas
+ * In both, the active thing (tool, tab, toggle, main button) is Boardly yellow with ink text.
+ *
+ * It applies while <body class="bd"> is set (AppLayout does that) and nowhere else in the app.
+ * Desktop (>= 1024 px): header, a tool pill centred over the canvas card, an inspector card on the
+ * right, tip and zoom pills along the bottom. Tablets and phones: the canvas fills the screen, the
+ * tool bar sits at the bottom, the style panel opens as a sheet above it.
+ */
+
+/* ---------- colours ---------- */
+body.bd {
+  /* dark = default */
+  --ink: #101a5c;
+  --yellow: #f8e852;
+  --blue: #205cfa;
+  --coral: #f26a4e;
+  --bg: #0a1240;
+  --surface: #101a5c;
+  --surface-raised: #1a2874;
+  --panel: #101a5c;
+  --fg: #f4f7fe;
+  --muted: #b4bff0;
+  --border: #6c80d8;
+  --border-faint: #2a3a9a;
+  --link: #bfd0ff;
+  --accent: #f8e852;
+  --accent-strong: #f8e852;
+  --accent-ink: #101a5c;
+  --accent-soft: rgb(248 232 82 / 0.16);
+  --accent-text: #f8e852;
+  --danger: #ff9a8a;
+  --focus: #f8e852;
+  --btn: #1a2874;
+  --btn-hover: #2a3a9a;
+  --dots: #14206e;
+  --shadow: 0 30px 60px -28px rgb(0 0 0 / 0.75);
+  --radius: 14px;
+  --font: Manrope, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ff-d: Anton, Impact, "Arial Narrow", sans-serif;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  color-scheme: dark;
+  font-family: var(--font);
+  font-weight: 500;
+  font-size: 14px;
+}
+body.bd[data-canvas="light"] {
+  --bg: #f5eee4;
+  --surface: #ffffff;
+  --surface-raised: #f5eee4;
+  --panel: #ffffff;
+  --fg: #101a5c;
+  --muted: #4a5694;
+  --border: #101a5c;
+  --border-faint: #e2d9c8;
+  --link: #205cfa;
+  --accent-soft: rgb(32 92 250 / 0.1);
+  --accent-text: #101a5c;
+  --danger: #b42318;
+  --focus: #205cfa;
+  --btn: #ffffff;
+  --btn-hover: #f8e852;
+  --dots: #e6dcc9;
+  --shadow: 0 30px 60px -28px rgb(16 26 92 / 0.5);
+  color-scheme: light;
+}
+
+/* the page behind the canvas card: a flat colour with a faint dot pattern */
+body.bd,
+body.bd main.board-page {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 1px 1px, var(--dots) 1.5px, transparent 0);
+  background-size: 26px 26px;
+  color: var(--fg);
+}
+body.bd ::selection {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+/* ---------- controls: round pills ---------- */
+body.bd button {
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--btn);
+  color: var(--fg);
+  font-weight: 700;
+  min-height: 2.1rem;
+  padding: 0.2em 0.95em;
+  box-shadow: none;
+  transition:
+    transform 0.35s var(--spring),
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+body.bd button:hover:not(:disabled) {
+  background: var(--btn-hover);
+  border-color: var(--fg);
+}
+body.bd[data-canvas="light"] button:hover:not(:disabled) {
+  color: var(--ink);
+}
+body.bd button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+body.bd button:disabled {
+  opacity: 0.4;
+}
+/* "on" = Boardly yellow with ink text, in both looks */
+body.bd button[aria-pressed="true"],
+body.bd button[aria-expanded="true"] {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: none;
+}
+body.bd[data-canvas="dark"] button[aria-pressed="true"],
+body.bd[data-canvas="dark"] button[aria-expanded="true"] {
+  border-color: var(--yellow);
+}
+body.bd a {
+  color: var(--link);
+  font-weight: 700;
+}
+body.bd
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--fg);
+  font-family: var(--font);
+  font-weight: 600;
+}
+body.bd input[type="range"],
+body.bd input[type="checkbox"] {
+  accent-color: var(--blue);
+}
+body.bd[data-canvas="dark"] input[type="range"],
+body.bd[data-canvas="dark"] input[type="checkbox"] {
+  accent-color: var(--yellow);
+}
+body.bd :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- the header ---------- */
+body.bd .board-topbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 4.25rem;
+  padding: 0.7rem 1.5rem;
+  background: transparent;
+  border-bottom: 0;
+  font-size: 0.8125rem;
+}
+body.bd .board-topbar * {
+  font-size: inherit;
+}
+body.bd .board-topbar .spacer {
+  flex: 1 1 0;
+}
+body.bd .board-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+body.bd .board-brand {
+  gap: 14px;
+  min-width: 0;
+}
+body.bd .board-logo {
+  display: inline-grid;
+  place-items: center;
+  color: var(--fg);
+}
+body.bd .board-mark {
+  display: block;
+  height: 1.7rem;
+  width: auto;
+  overflow: visible;
+}
+body.bd .board-brand a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: 0 1rem;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  color: var(--fg);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    transform 0.35s var(--spring),
+    background-color 0.2s;
+}
+body.bd .board-brand a:hover {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+  transform: translateY(-2px) rotate(-1deg);
+}
+body.bd .board-brand h1 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--ff-d);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg);
+}
+body.bd .board-brand > span:not(.board-logo) {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+body.bd .board-topbar button {
+  min-height: 2.1rem;
+  padding: 0.15em 1em;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+body.bd .board-topbar .board-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+body.bd .board-topbar .board-share {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+body.bd .board-topbar .board-share:hover:not(:disabled) {
+  background: #fff;
+  color: var(--ink);
+}
+body.bd .board-topbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 2.1rem;
+  padding: 0 0.9em;
+  border: 2px solid var(--border-faint);
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+body.bd .board-topbar label input {
+  margin: 0;
+}
+body.bd .board-topbar strong {
+  font-weight: 800;
+}
+body.bd .board-topbar > .board-topbar-group:nth-of-type(2) {
+  color: var(--muted);
+}
+/* the rename box in the header */
+body.bd .board-brand form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+body.bd .board-brand .field {
+  margin: 0;
+}
+body.bd .board-brand .field label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+body.bd .board-brand input {
+  min-height: 2.1rem;
+  width: 14rem;
+  padding: 0 12px;
+}
+
+/* ---------- the tool bar: one white (or ink) pill ---------- */
+body.bd .board-tools {
+  background: transparent;
+  border: 0;
+  padding: 0.3rem 1.5rem 0;
+}
+body.bd .board-tools [role="toolbar"] {
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 32px;
+  box-shadow: var(--shadow);
+}
+body.bd .board-tools [role="toolbar"] button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 3.5rem;
+  height: 3.2rem;
+  padding: 0.25rem 0.5rem;
+  border-color: transparent;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+body.bd .board-tools [role="toolbar"] button:hover:not(:disabled) {
+  background: var(--btn-hover);
+  border-color: transparent;
+  color: var(--fg);
+  transform: translateY(-2px);
+}
+body.bd[data-canvas="light"] .board-tools [role="toolbar"] button:hover:not(:disabled) {
+  color: var(--ink);
+}
+body.bd .board-tools [role="toolbar"] button[aria-pressed="true"] {
+  background: var(--yellow);
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: 0 8px 18px -8px rgb(248 232 82 / 0.7);
+}
+body.bd[data-canvas="light"] .board-tools [role="toolbar"] button[aria-pressed="true"] {
+  box-shadow: 0 8px 18px -8px rgb(16 26 92 / 0.5);
+}
+body.bd .board-tools [role="toolbar"] button span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+}
+body.bd .board-tools [role="toolbar"] small {
+  color: inherit;
+  opacity: 0.6;
+  font-size: 0.6rem;
+}
+/* thin dividers between groups: pointer + pen | shapes | content | eraser + hand | history */
+body.bd .board-tools [role="toolbar"] button[data-key="rect"],
+body.bd .board-tools [role="toolbar"] button[data-key="text"],
+body.bd .board-tools [role="toolbar"] button[data-key="eraser"],
+body.bd .board-tools [role="toolbar"] button[data-key="undo"] {
+  margin-left: 0.8rem;
+}
+body.bd .board-tools [role="toolbar"] button[data-key="rect"]::before,
+body.bd .board-tools [role="toolbar"] button[data-key="text"]::before,
+body.bd .board-tools [role="toolbar"] button[data-key="eraser"]::before,
+body.bd .board-tools [role="toolbar"] button[data-key="undo"]::before {
+  content: "";
+  position: absolute;
+  left: -0.5rem;
+  top: 20%;
+  height: 60%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--border-faint);
+}
+body.bd[data-canvas="dark"] .board-tools [role="toolbar"] button::before {
+  background: var(--border);
+}
+
+/* ---------- the canvas card ---------- */
+body.bd .board-canvas {
+  background: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+/* ---------- the inspector card ---------- */
+body.bd .board-side {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  padding: 0;
+  gap: 0;
+}
+body.bd .board-sheet {
+  padding: 0;
+}
+body.bd .board-sheet > summary {
+  list-style: none;
+  padding: 1rem 1.25rem 0.8rem;
+  border-bottom: 2px solid var(--border-faint);
+  font-family: var(--ff-d);
+  font-size: 1.4rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+body.bd .board-sheet > summary::-webkit-details-marker {
+  display: none;
+}
+body.bd .board-side fieldset {
+  display: block !important;
+  margin: 0;
+  padding: 0 1.25rem;
+  border: 0;
+}
+body.bd .board-side legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+body.bd .board-side fieldset > div {
+  display: block;
+  padding: 0.9rem 0;
+  border-top: 2px solid var(--border-faint);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+body.bd .board-side fieldset > div > button,
+body.bd .board-side fieldset > div > input {
+  margin: 0 0.3rem 0.3rem 0.4rem;
+}
+body.bd .board-side fieldset > div:first-of-type {
+  border-top: 0;
+}
+body.bd .board-side fieldset > div > * {
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--fg);
+}
+/* a pressed choice (No fill, S/M/L/XL) is yellow, so its text is ink in both looks */
+body.bd .board-side fieldset button[aria-pressed="true"] {
+  color: var(--ink);
+}
+/* the colour buttons are round, like a palette */
+body.bd .board-side [role="group"] > button[aria-label^="#"] {
+  border-radius: 999px;
+  width: 1.7rem !important;
+  height: 1.7rem !important;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border-color: var(--border-faint);
+}
+body.bd .board-side [role="group"] > button[aria-label^="#"][aria-pressed="true"] {
+  border-color: var(--fg);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--fg);
+}
+body.bd .board-side > p,
+body.bd .board-sheet p {
+  padding: 0.8rem 1.25rem;
+  margin: 0;
+  color: var(--muted);
+}
+body.bd .outline-panel {
+  padding: 0.5rem 1.25rem;
+}
+body.bd .outline-panel h2 {
+  margin: 0.4rem 0;
+  font-family: var(--ff-d);
+  font-size: 1.4rem;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+/* ---------- tip, notices, zoom: small pills ---------- */
+body.bd .board-hint,
+body.bd .board-notices {
+  background: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  font-weight: 600;
+}
+body.bd .board-hint kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--yellow);
+  color: var(--ink);
+  font: 800 0.8em var(--font);
+}
+body.bd .board-hint button {
+  min-height: 2rem;
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+body.bd .board-canvas [role="group"][aria-label="Zoom"] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  font-weight: 800;
+}
+body.bd .board-canvas [role="group"][aria-label="Zoom"] button {
+  min-height: 2rem;
+  padding: 0 0.8em;
+  border-color: transparent;
+}
+body.bd .board-canvas [role="group"][aria-label="Zoom"] button:hover:not(:disabled) {
+  border-color: var(--fg);
+}
+
+/* ---------- windows, messages, people list ---------- */
+body.bd .popover,
+body.bd dialog {
+  background: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+}
+body.bd dialog {
+  padding: clamp(20px, 3vw, 30px);
+}
+body.bd dialog h2 {
+  margin: 0 0 0.6em;
+  font-family: var(--ff-d);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+body.bd dialog h3 {
+  font-family: var(--ff-d);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+body.bd dialog label {
+  font-weight: 700;
+}
+body.bd dialog::backdrop {
+  background: rgb(6 10 44 / 0.7);
+  backdrop-filter: blur(5px);
+}
+body.bd .toast {
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 800;
+  padding: 0.4rem 0.5rem 0.4rem 1.1rem;
+}
+body.bd .toast[data-kind="error"] {
+  background: #ffd7cf;
+  border-color: #b42318;
+  color: #7a1409;
+}
+body.bd .toast button {
+  min-height: 1.9rem;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-size: 0.7rem;
+}
+body.bd fieldset {
+  border: 2px solid var(--border-faint);
+  border-radius: 18px;
+}
+body.bd .skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface) 25%,
+    var(--surface-raised) 50%,
+    var(--surface) 75%
+  );
+  background-size: 200% 100%;
+}
+body.bd main.board-page > p[role="status"],
+body.bd main > h1 {
+  font-family: var(--ff-d);
+}
+body.bd main > h1 {
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+  font-weight: 400;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+/* ---------- "loading", "not found" and "could not load": a big title and one or two buttons ---------- */
+body.bd main.board-notice {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: clamp(48px, 14vh, 140px) clamp(20px, 5vw, 48px) 80px;
+}
+body.bd main.board-notice h1 {
+  margin: 0 0 0.3em;
+  font-family: var(--ff-d);
+  font-size: clamp(3rem, 9vw, 7rem);
+  font-weight: 400;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+body.bd main.board-notice p {
+  max-width: 36rem;
+  margin: 0 0 1.2rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+body.bd main.board-notice a {
+  color: var(--fg);
+  font-weight: 800;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 2px;
+}
+body.bd main.board-notice button {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* ---------- desktop arrangement ---------- */
+@media (min-width: 1024px) {
+  body.bd .board-workspace {
+    position: relative;
+  }
+  body.bd .board-body {
+    grid-template-columns: minmax(0, 1fr) 17.5rem;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "tools tools"
+      "canvas side";
+    gap: 0 1.1rem;
+    padding: 0 1.5rem 4.4rem;
+  }
+  body.bd .board-tools {
+    display: flex;
+    justify-content: center;
+    overflow: visible;
+    margin: 0 -1.5rem;
+    padding-bottom: 1rem;
+  }
+  body.bd .board-tools [role="toolbar"] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+  body.bd .board-canvas {
+    position: relative;
+  }
+  body.bd .board-side {
+    width: auto;
+    max-width: none;
+    overflow-y: auto;
+  }
+  body.bd .board-side:empty {
+    display: none;
+  }
+  body.bd .board-hint {
+    position: fixed;
+    z-index: 20;
+    left: 1.5rem;
+    bottom: 0.9rem;
+    max-width: calc(100% - 30rem);
+    padding: 4px 6px 4px 16px;
+  }
+  body.bd .board-notices {
+    position: fixed;
+    z-index: 20;
+    left: 1.5rem;
+    bottom: 4rem;
+    max-width: calc(100% - 30rem);
+    padding: 6px 16px;
+  }
+  body.bd .board-canvas [role="group"][aria-label="Zoom"] {
+    position: fixed !important;
+    z-index: 20;
+    right: 1.5rem !important;
+    bottom: 0.9rem !important;
+  }
+  /* keep the header to one row on wide windows; when it must wrap, the buttons line up on the right */
+  body.bd .board-topbar {
+    gap: 6px 10px;
+  }
+  body.bd .board-topbar > .board-topbar-group:last-child {
+    margin-left: auto;
+  }
+  body.bd .board-topbar > .board-topbar-group:last-child {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  body.bd .board-topbar button {
+    padding: 0.12em 0.85em;
+  }
+}
+
+/* ---------- tablets and phones: the canvas first, tools at the bottom ---------- */
+@media (max-width: 1023px) {
+  body.bd .board-topbar {
+    gap: 6px 10px;
+    padding: 0.6rem 0.8rem 0.3rem;
+  }
+  body.bd .board-brand {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  body.bd .board-brand h1 {
+    flex: 1 1 auto;
+    font-size: 1.6rem;
+  }
+  body.bd .board-brand > span:not(.board-logo) {
+    flex: none;
+  }
+  body.bd .board-topbar .spacer {
+    display: none;
+  }
+  /* sync text, people and the buttons: one row that scrolls sideways instead of piling up */
+  body.bd .board-topbar > .board-topbar-group:not(.board-brand) {
+    flex-wrap: nowrap;
+  }
+  body.bd .board-topbar > .board-topbar-group:last-child {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.bd .board-topbar > .board-topbar-group:last-child::-webkit-scrollbar {
+    display: none;
+  }
+  body.bd .board-topbar-group:not(.board-brand) > * {
+    flex: none;
+  }
+  body.bd .board-canvas {
+    margin: 0 0.6rem;
+    border-radius: 24px;
+  }
+  body.bd .board-tools {
+    padding: 0.5rem 0.6rem 0.7rem;
+  }
+  body.bd .board-tools [role="toolbar"] {
+    border-radius: 28px;
+  }
+  body.bd .board-side {
+    margin: 0.5rem 0.6rem 0;
+    max-height: 42dvh;
+    border-radius: 24px;
+  }
+  body.bd .board-hint {
+    margin: 0.3rem 0.6rem 0;
+    padding: 6px 6px 6px 14px;
+    border-radius: 22px;
+    font-size: 0.8rem;
+  }
+  body.bd .board-notices {
+    margin: 0.3rem 0.6rem 0;
+    padding: 4px 14px;
+  }
+  body.bd .board-notices:not([role]) {
+    display: none; /* the one-line tool tip: the buttons already say their names */
+  }
+}
+@media (max-width: 560px) {
+  /* the back link and the role on the first line, the board name under them in full */
+  body.bd .board-brand {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  body.bd .board-brand h1,
+  body.bd .board-brand form {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  body.bd .board-brand a {
+    padding: 0 0.8rem;
+  }
+  body.bd .board-brand .board-logo {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.bd * {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,479 @@
+/*
+ * Boardly - structural styles (module M13).
+ *
+ * This file makes the app USABLE: readable contrast, a visible focus ring, a layout that works from
+ * phones to desktops, 44 px touch targets on tablets, reduced motion. It deliberately does NOT
+ * define the final look. The variables below are neutral placeholders; module M17 (design system)
+ * replaces them with the tokens from docs/DESIGN.md and restyles on top of this structure.
+ */
+
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0c;
+  --surface: #17181b;
+  --surface-raised: #202226;
+  --fg: #f1f5f9;
+  --muted: #b4bcc8; /* 9:1 on --bg */
+  --border: #8a93a0; /* 3:1 or better against --bg: control boundaries stay visible */
+  --border-faint: #2f333a;
+  --link: #8fd0ff;
+  --accent: #13a8ff;
+  --danger: #ff8f8f;
+  --focus: #ffd43b;
+  --radius: 4px;
+  --touch: 44px; /* smallest comfortable touch target */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.5 var(--font);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--link);
+}
+
+/* A focus ring that is always visible when navigating with the keyboard (NFR-07). */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--fg);
+}
+
+button {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.35em 0.8em;
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--fg);
+}
+button[aria-pressed="true"],
+button[aria-expanded="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* :where() keeps this rule weak, so the larger touch sizes further down can override it. */
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea
+) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.35em 0.6em;
+  min-height: 2.25rem;
+  max-width: 100%;
+}
+
+dialog {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+fieldset {
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius);
+}
+
+/* Ordinary pages (everything except the board). */
+main {
+  padding: 1rem;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--surface-raised);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.notice-banner {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: #3a2a00;
+  border-bottom: 1px solid #b38600;
+}
+
+/* --- the dashboard: boards in a grid that goes 3 -> 2 -> 1 columns (M13-08) ----------------------- */
+
+.board-grid {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.board-grid > li {
+  background: var(--surface);
+  border: 1px solid var(--border-faint);
+  border-radius: 8px;
+  padding: 0 1rem 0.5rem;
+  min-width: 0;
+}
+@media (max-width: 1023px) {
+  .board-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .board-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- the board page ---------------------------------------------------------------------------------
+ * Desktop: a top bar, a vertical tool column on the left, the canvas filling the rest, and a side
+ * column on the right (style panel / outline). Tablet and smaller: tools along the bottom as a
+ * horizontally scrolling bar, the side column becomes a sheet under the canvas.
+ */
+
+main.board-page {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.board-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.board-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-faint);
+  background: var(--surface);
+}
+.board-topbar h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.board-topbar p {
+  margin: 0;
+}
+.board-topbar .spacer {
+  flex: 1;
+}
+.board-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.board-notices {
+  padding: 0 0.75rem;
+}
+.board-notices p {
+  margin: 0.25rem 0;
+}
+
+.board-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "tools canvas side";
+}
+
+.board-tools {
+  grid-area: tools;
+  padding: 0.5rem;
+  border-right: 1px solid var(--border-faint);
+  overflow-y: auto;
+}
+.board-tools [role="toolbar"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.board-tools [role="toolbar"] button {
+  text-align: left;
+}
+
+.board-canvas {
+  grid-area: canvas;
+  position: relative;
+  min-width: 0;
+  min-height: 12rem;
+}
+
+.board-side {
+  grid-area: side;
+  width: 17rem;
+  max-width: 40vw;
+  padding: 0.5rem;
+  border-left: 1px solid var(--border-faint);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.board-side:empty {
+  display: none;
+}
+.board-sheet > summary {
+  cursor: pointer;
+  padding: 0.35rem 0;
+  font-weight: 600;
+}
+
+.board-hint {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-faint);
+}
+.board-hint p {
+  margin: 0;
+  flex: 1;
+}
+
+.outline-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.outline-panel li button {
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outline-panel li button[aria-current="true"] {
+  border-color: var(--accent);
+}
+
+.toaster {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: grid;
+  gap: 0.5rem;
+  max-width: min(26rem, calc(100vw - 2rem));
+}
+.toast {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+.toast[data-kind="error"] {
+  border-color: var(--danger);
+}
+.toast p {
+  margin: 0;
+  flex: 1;
+}
+
+/* Tablets and smaller: tools along the bottom, big touch targets, panels as sheets (M13-03). */
+@media (max-width: 1023px) {
+  .board-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "canvas" "side" "tools";
+  }
+  .board-tools {
+    border-right: 0;
+    border-top: 1px solid var(--border-faint);
+    padding: 0.35rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .board-tools [role="toolbar"] {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    width: max-content;
+  }
+  .board-tools [role="toolbar"] button,
+  .board-topbar button,
+  .board-side button {
+    min-height: var(--touch);
+    min-width: var(--touch);
+  }
+  .board-canvas button,
+  .board-hint button {
+    min-width: var(--touch);
+  }
+  .board-canvas button,
+  .board-hint button,
+  .board-side summary,
+  .board-side input:not([type="checkbox"]):not([type="radio"]),
+  .board-topbar a {
+    min-height: var(--touch);
+  }
+  .board-topbar a,
+  .board-side summary {
+    display: inline-flex;
+    align-items: center;
+  }
+  .board-side summary {
+    display: flex;
+  }
+  input[type="checkbox"] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .board-side {
+    width: auto;
+    max-width: none;
+    max-height: 40dvh;
+    border-left: 0;
+    border-top: 1px solid var(--border-faint);
+  }
+  .toaster {
+    bottom: 5.5rem; /* above the tool bar */
+  }
+}
+
+/* Touch and pen devices need larger targets everywhere, whatever the screen size. */
+@media (pointer: coarse) {
+  button,
+  input[type="checkbox"],
+  select {
+    min-height: var(--touch);
+  }
+  button {
+    min-width: var(--touch);
+  }
+}
+
+/* People who ask for less motion get none (M13-06). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Programmatic focus targets (the page content, after navigating) need no ring of their own. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* A grey block shown while something loads (it shimmers unless motion is reduced). */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface) 25%,
+    var(--surface-raised) 50%,
+    var(--surface) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: 8px;
+  animation: skeleton-shimmer 1.4s linear infinite;
+}
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* A panel that floats under the thing that opened it (the list of people on the board). */
+.presence-bar {
+  position: relative;
+}
+.popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 40;
+  min-width: 16rem;
+  max-width: calc(100vw - 1.5rem);
+  max-height: 60dvh;
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}

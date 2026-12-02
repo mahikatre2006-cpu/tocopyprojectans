@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# build output and coverage
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# secrets and local config - only *.example files are tracked
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# local tool state
+.claude/
+
+# end-to-end run output (traces, screenshots)
+e2e/results/
